@@ -22,6 +22,8 @@ class TestApi(unittest.TestCase):
         response = client.post("/credit/simulate", params={"first_due_date": "2020-10-28"}, json=payload)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["total_months"], 120)
+        self.assertEqual(response.json()["total_paid"], "COP $502,873,355.58")
+        self.assertEqual(response.json()["total_paid_plus_initial_payment"], "COP $643,873,355.58")
 
     def test_invalid_date(self):
         response = client.post("/credit/simulate", params={"first_due_date": "28/10/2020"}, json=payload)

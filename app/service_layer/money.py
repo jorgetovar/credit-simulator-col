@@ -1,6 +1,9 @@
-def format_cop(amount):
-    # Ensure the amount is a float with two decimal places
-    formatted_amount = f"{amount:,.2f}"
+from decimal import Decimal, ROUND_HALF_UP
 
-    # Add the "COP" symbol in front of the formatted amount
-    return f"COP ${formatted_amount}"
+
+def cents(amount):
+    return Decimal(str(amount)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def format_cop(amount):
+    return f"COP ${amount:,.2f}"

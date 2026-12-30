@@ -8,11 +8,11 @@ class PaymentWriter:
     def write_line(self, line):
         self.file.append(line)
 
-    def write_time(self, result, state, reduced_years):
+    def write_time(self, result, date, reduced_years):
         self.write_line(f'total in months: {result.total_months}')
         self.write_line(f'total in years: {result.total_months / 12}')
         self.write_line(f'inflexion point: {result.inflexion_point}')
-        self.write_line(f'finish date: {state.due_date}')
+        self.write_line(f'finish date: {date}')
         self.write_line(f'total years reduced: {reduced_years}')
 
     def write_overview(self, result, monthly_principal):

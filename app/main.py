@@ -1,3 +1,4 @@
+from decimal import Decimal
 import datetime
 import logging
 import os
@@ -37,17 +38,17 @@ async def global_exception_handler(request, exc):
 
 
 class PaymentPlanResponse(BaseModel):
-    total_interest: float
+    total_interest: Decimal
     total_months: int
-    total_fee_insurance: float
+    total_fee_insurance: Decimal
     inflexion_point: int
-    interest_rate_per_month: float
-    total_paid: float
-    total_paid_plus_initial_payment: float
+    interest_rate_per_month: Decimal
+    total_paid: Decimal
+    total_paid_plus_initial_payment: Decimal
     total_in_years: float
     reduced_years: float
-    month_due: float
-    total_principal: float
+    month_due: Decimal
+    total_principal: Decimal
     file: List[str]
 
     def format_fields(self):
@@ -68,14 +69,14 @@ class PaymentPlanResponse(BaseModel):
 
 
 class LoanModel(BaseModel):
-    property_price: float = Field(gt=0)
-    total_due: float = Field(gt=0)
-    interest_rate_per_year: float = Field(gt=0)
+    property_price: Decimal = Field(gt=0)
+    total_due: Decimal = Field(ge=Decimal("0.01"))
+    interest_rate_per_year: Decimal = Field(gt=0)
     installments: int = Field(gt=0, le=600)
-    fee_life_insurance: float = Field(ge=0)
-    fee_disaster_insurance: float = Field(ge=0)
-    monthly_principal: float = Field(default=0, ge=0)
-    principal_dict: Dict[str, float] = Field(default_factory=dict)
+    fee_life_insurance: Decimal = Field(ge=0)
+    fee_disaster_insurance: Decimal = Field(ge=0)
+    monthly_principal: Decimal = Field(default=Decimal(0), ge=0)
+    principal_dict: Dict[str, Decimal] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def check_amounts(self):
@@ -117,7 +118,7 @@ async def simulate_credit(loan: LoanModel, first_due_date: str):
         inflexion_point=payment_plan.inflexion_point,
         interest_rate_per_month=payment_plan.interest_rate_per_month,
         total_paid=payment_plan.total_paid,
-        total_paid_plus_initial_payment=payment_plan.total_paid + (loan.property_price - loan.total_due),
+        total_paid_plus_initial_payment=payment_plan.total_paid + (loan_obj.property_price - loan_obj.total_due),
         total_in_years=payment_plan.total_in_years,
         reduced_years=payment_plan.reduced_years,
         month_due=payment_plan.month_due,

@@ -16,48 +16,50 @@ Key takeaways:
 
 ## Scenarios
 
+Monetary inputs, scheduled payments, monthly interest and life insurance round to the nearest cent using Decimal half-up rounding. The final installment settles the remaining balance. Total principal counts only extra payments applied to the loan.
+
 ### Scenario 1: Minimum Payments
 
 ```shell
-************************* 
------- Overview ------ 
-Total paid interest: $174,443,906.52 
-Total paid fee insurances: $28,429,449.01 
-Monthly principal: $0.00 
-Total paid: $502,873,355.54 
-Total principal: $0.00 
+*************************
+------ Overview ------
+Total paid interest: $174,443,906.59
+Total paid fee insurances: $28,429,448.99
+Monthly principal: $0.00
+Total paid: $502,873,355.58
+Total principal: $0.00
 ...
-Total years reduced: 0.0 
-************************* 
+Total years reduced: 0.0
+*************************
 ```
 
 ### Scenario 2: Extra Monthly Payment
 
 ```shell
-************************* 
------- Overview ------ 
-Total paid interest: $118,124,714.83 
-Total paid fee insurances: $19,677,591.39 
-Monthly principal: $1,000,000.00 
-Total paid: $440,742,025.18 
-Total principal: $85,000,000.00 
+*************************
+------ Overview ------
+Total paid interest: $118,124,714.91
+Total paid fee insurances: $19,677,591.42
+Monthly principal: $1,000,000.00
+Total paid: $437,802,306.33
+Total principal: $84,000,000.00
 ...
-Total years reduced: 2.916666666666667 
-************************* 
+Total years reduced: 2.9166666666666665
+*************************
 ```
 
-### Scenario 3: Larger Extra Monthly Payment
+### Scenario 3: Monthly Payments and Two COP $20 Million Prepayments
 
 ```shell
-************************* 
------- Overview ------ 
-Total paid interest: $88,098,623.41 
-Total paid fee insurances: $15,542,848.06 
-Monthly principal: $1,000,000.00 
-Total paid: $407,255,492.75 
-Total principal: $111,000,000.00 
+*************************
+------ Overview ------
+Total paid interest: $88,098,623.40
+Total paid fee insurances: $15,542,848.08
+Monthly principal: $1,000,000.00
+Total paid: $403,641,471.48
+Total principal: $110,000,000.00
 ...
-Total years reduced: 4.083333333333333 
+Total years reduced: 4.083333333333333
 ************************* 
 ```
 
