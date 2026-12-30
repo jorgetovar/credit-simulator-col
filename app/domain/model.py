@@ -1,7 +1,6 @@
-class State:
-    def __init__(self, inflexion_point_detected, due_date):
-        self.inflexion_point_detected = inflexion_point_detected
-        self.due_date = due_date
+from decimal import Decimal
+
+from app.service_layer.money import cents
 
 
 class Due:
@@ -21,14 +20,14 @@ class Loan:
                  monthly_principal=0, principal_dict=None):
         if principal_dict is None:
             principal_dict = {}
-        self.property_price = property_price
-        self.total_due = total_due
-        self.interest_rate_per_year = interest_rate_per_year
+        self.property_price = cents(property_price)
+        self.total_due = cents(total_due)
+        self.interest_rate_per_year = Decimal(str(interest_rate_per_year))
         self.installments = installments
-        self.fee_life_insurance = fee_life_insurance
-        self.fee_disaster_insurance = fee_disaster_insurance
-        self.monthly_principal = monthly_principal
-        self.principal_dict = principal_dict
+        self.fee_life_insurance = cents(fee_life_insurance)
+        self.fee_disaster_insurance = cents(fee_disaster_insurance)
+        self.monthly_principal = cents(monthly_principal)
+        self.principal_dict = {key: cents(value) for key, value in principal_dict.items()}
 
 
 class PaymentPlan:
