@@ -1,20 +1,27 @@
 import datetime
-from typing import Optional, Dict, List
+import logging
+import os
+from typing import Dict, List
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 
 from app.domain.model import Loan
 from app.service_layer import payment_plan_service
 from app.service_layer.money import format_cop
 
+logger = logging.getLogger(__name__)
+
 app = FastAPI()
+
+# Comma-separated list of allowed origins; defaults to any origin.
+allowed_origins = [o.strip() for o in os.getenv("CORS_ALLOW_ORIGINS", "*").split(",") if o.strip()]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["Content-Type", "Authorization", "accept", "Origin", "Access-Control-Request-Method", "Access-Control-Request-Headers"],
@@ -22,9 +29,10 @@ app.add_middleware(
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request, exc):
+    logger.exception("Unhandled error", exc_info=exc)
     return JSONResponse(
         status_code=500,
-        content={"detail": str(exc)},
+        content={"detail": "Internal server error"},
     )
 
 
@@ -40,7 +48,6 @@ class PaymentPlanResponse(BaseModel):
     reduced_years: float
     month_due: float
     total_principal: float
-    # Add the file field to the response model array of strings
     file: List[str]
 
     def format_fields(self):
@@ -48,7 +55,7 @@ class PaymentPlanResponse(BaseModel):
             "total_interest": format_cop(self.total_interest),
             "total_months": self.total_months,
             "total_fee_insurance": format_cop(self.total_fee_insurance),
-            "inflexion_point_in_months": f"{self.inflexion_point} months where 20% of the payment is interest",
+            "inflexion_point_in_months": f"month {self.inflexion_point}: interest drops to 20% or less of the payment",
             "interest_rate_per_month": f"{self.interest_rate_per_month:.3%}",
             "total_paid": format_cop(self.total_paid),
             "total_paid_plus_initial_payment": format_cop(self.total_paid_plus_initial_payment),
@@ -61,56 +68,61 @@ class PaymentPlanResponse(BaseModel):
 
 
 class LoanModel(BaseModel):
-    property_price: float
-    total_due: float
-    interest_rate_per_year: float
-    installments: int
-    fee_life_insurance: float
-    fee_disaster_insurance: float
-    monthly_principal: Optional[float] = 0
-    principal_dict: Optional[Dict[str, float]] = {}
+    property_price: float = Field(gt=0)
+    total_due: float = Field(gt=0)
+    interest_rate_per_year: float = Field(gt=0)
+    installments: int = Field(gt=0, le=600)
+    fee_life_insurance: float = Field(ge=0)
+    fee_disaster_insurance: float = Field(ge=0)
+    monthly_principal: float = Field(default=0, ge=0)
+    principal_dict: Dict[str, float] = Field(default_factory=dict)
 
-    class Config:
-        orm_mode = True
+    @model_validator(mode="after")
+    def check_amounts(self):
+        if self.total_due > self.property_price:
+            raise ValueError("total_due cannot exceed property_price")
+        if any(amount < 0 for amount in self.principal_dict.values()):
+            raise ValueError("principal_dict amounts cannot be negative")
+        return self
 
 
 @app.get("/")
-def hello_aws_community_builders():
-    return {"Hello": "AWS Community Builders!"}
+def health():
+    return {"status": "ok"}
 
 
 @app.post("/credit/simulate")
 async def simulate_credit(loan: LoanModel, first_due_date: str):
     try:
         first_due_date = datetime.datetime.strptime(first_due_date, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=422, detail="first_due_date must use the format YYYY-MM-DD")
 
-        loan_obj = Loan(
-            property_price=loan.property_price,
-            total_due=loan.total_due,
-            interest_rate_per_year=loan.interest_rate_per_year,
-            installments=loan.installments,
-            fee_life_insurance=loan.fee_life_insurance,
-            fee_disaster_insurance=loan.fee_disaster_insurance,
-            monthly_principal=loan.monthly_principal,
-            principal_dict=loan.principal_dict,
-        )
+    loan_obj = Loan(
+        property_price=loan.property_price,
+        total_due=loan.total_due,
+        interest_rate_per_year=loan.interest_rate_per_year,
+        installments=loan.installments,
+        fee_life_insurance=loan.fee_life_insurance,
+        fee_disaster_insurance=loan.fee_disaster_insurance,
+        monthly_principal=loan.monthly_principal,
+        principal_dict=loan.principal_dict,
+    )
 
-        payment_plan, file = payment_plan_service.generate(loan_obj, first_due_date, 'production_payment_plan')
-        response_model = PaymentPlanResponse(
-            total_interest=payment_plan.total_interest,
-            total_months=payment_plan.total_months,
-            total_fee_insurance=payment_plan.total_fee_insurance,
-            inflexion_point=payment_plan.inflexion_point,
-            interest_rate_per_month=payment_plan.interest_rate_per_month,
-            total_paid=payment_plan.total_paid,
-            total_paid_plus_initial_payment=payment_plan.total_paid + (loan.property_price - loan.total_due),
-            total_in_years=payment_plan.total_in_years,
-            reduced_years=payment_plan.reduced_years,
-            month_due=payment_plan.month_due,
-            total_principal=payment_plan.total_principal,
-            file=file
-        )
+    payment_plan, file = payment_plan_service.generate(loan_obj, first_due_date)
+    response_model = PaymentPlanResponse(
+        total_interest=payment_plan.total_interest,
+        total_months=payment_plan.total_months,
+        total_fee_insurance=payment_plan.total_fee_insurance,
+        inflexion_point=payment_plan.inflexion_point,
+        interest_rate_per_month=payment_plan.interest_rate_per_month,
+        total_paid=payment_plan.total_paid,
+        total_paid_plus_initial_payment=payment_plan.total_paid + (loan.property_price - loan.total_due),
+        total_in_years=payment_plan.total_in_years,
+        reduced_years=payment_plan.reduced_years,
+        month_due=payment_plan.month_due,
+        total_principal=payment_plan.total_principal,
+        file=file
+    )
 
-        return response_model.format_fields()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return response_model.format_fields()

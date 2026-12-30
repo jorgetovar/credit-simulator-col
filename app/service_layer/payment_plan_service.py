@@ -5,10 +5,10 @@ from app.domain.model import State, Due, PaymentPlan
 from app.service_layer.money import format_cop
 
 
-def generate(loan, first_due_date, file_name=None):
+def generate(loan, first_due_date):
     result = PaymentPlan()
 
-    writer = PaymentWriter(file_name)
+    writer = PaymentWriter()
     state = State(False, first_due_date)
 
     property_price = loan.property_price
@@ -42,8 +42,9 @@ def generate(loan, first_due_date, file_name=None):
     def get_due(actual_amount_due, principal_payment=0):
         writer.write_line(f'----- month plan {result.total_months} [{state.due_date}] ------')
         principal_fixed_payment = principal_payment
-        if state.due_date.isoformat() in principal_dict:
-            extraordinary_payment = principal_dict[state.due_date.isoformat()]
+        due_date_key = state.due_date.strftime('%Y-%m-%d')
+        if due_date_key in principal_dict:
+            extraordinary_payment = principal_dict[due_date_key]
             writer.write_line(f'principal extraordinary payment: {format_cop(extraordinary_payment)}')
             principal_payment = principal_payment + extraordinary_payment
 

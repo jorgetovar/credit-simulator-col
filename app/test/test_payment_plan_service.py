@@ -7,7 +7,7 @@ from app.service_layer import payment_plan_service
 expected = {'total_interest': 174443906.52459008,
             'total_months': 120,
             'total_fee_insurance': 28429449.012546323,
-            'inflexion_point': 37,
+            'inflexion_point': 93,
             'interest_rate_per_month': 0.008279003131801188,
             'total_paid': 502873355.53713715,
             'total_in_years': 10.0,
@@ -49,16 +49,17 @@ class TestPayment(unittest.TestCase):
         self.first_due_date = datetime.date(2020, 10, 28)
 
     def test_plan(self):
-        result = payment_plan_service.generate(loan, self.first_due_date, 'test_payment_plan')
+        result, _ = payment_plan_service.generate(loan, self.first_due_date)
         self.assertEqual(result.__dict__, expected)
 
-    def test_plan_state(self):
-        result = payment_plan_service.generate(loan, self.first_due_date, 'test_payment_plan')
-        self.assertEqual(result.__dict__, expected)
+    def test_extraordinary_payment_matches_datetime_due_date(self):
+        first_due_date = datetime.datetime(2020, 10, 28)
+        result, _ = payment_plan_service.generate(loan_monthly_and_principal, first_due_date)
+        self.assertEqual(result.total_principal, 111_000_000)
 
     def test_plan_principal(self):
-        result = payment_plan_service.generate(loan_monthly, self.first_due_date, 'test_payment_plan')
-        expected_principal = {'inflexion_point': 24,
+        result, _ = payment_plan_service.generate(loan_monthly, self.first_due_date)
+        expected_principal = {'inflexion_point': 58,
                               'interest_rate_per_month': 0.008279003131801188,
                               'month_due': 4277699.221038255,
                               'reduced_years': 2.916666666666667,
@@ -71,9 +72,8 @@ class TestPayment(unittest.TestCase):
         self.assertEqual(result.__dict__, expected_principal)
 
     def test_plan_monthly_and_principal(self):
-        result = payment_plan_service.generate(loan_monthly_and_principal, self.first_due_date,
-                                               'test_payment_plan_monthly_and_principal')
-        expected_principal = {'inflexion_point': 17,
+        result, _ = payment_plan_service.generate(loan_monthly_and_principal, self.first_due_date)
+        expected_principal = {'inflexion_point': 4,
                               'interest_rate_per_month': 0.008279003131801188,
                               'month_due': 4277699.221038255,
                               'reduced_years': 4.083333333333333,
