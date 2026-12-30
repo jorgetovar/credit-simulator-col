@@ -2,13 +2,11 @@ from app.service_layer.money import format_cop
 
 
 class PaymentWriter:
-    def __init__(self, file_name):
-        f = []
-        self.file = f
+    def __init__(self):
+        self.file = []
 
     def write_line(self, line):
         self.file.append(line)
-        print(f'{line} \n')
 
     def write_time(self, result, state, reduced_years):
         self.write_line(f'total in months: {result.total_months}')
